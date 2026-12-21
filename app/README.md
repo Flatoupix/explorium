@@ -1,26 +1,20 @@
 # Application Explorium
 
-Client Flutter Android d’Explorium. La tranche verticale actuelle couvre le mode Solo avec le pack de développement Dinosaures.
+Le mode Solo propose Animaux, Dinosaures et Objets sur Android et dans le navigateur. Les trois packs de développement comptent chacun 32 cartes illustrées et des anecdotes en français et en anglais.
 
-## Fonctionnalités présentes
+## Une partie
 
-- plateau aléatoire de 24 cartes parmi 32 ;
-- questions structurées en français et en anglais ;
-- élimination automatique selon la réponse du spécimen secret ;
-- trois propositions maximum ;
-- victoire avec révélation et défaite sans révéler le secret ;
-- sauvegarde et reprise locale avec SQLite ;
-- thèmes clair et sombre ;
-- mise en page portrait adaptative téléphone et tablette ;
-- pack JSON validé au chargement, sans contenu codé dans le moteur.
+Choisis un pack puis lance une partie. Le jeu sélectionne une carte mystère parmi 24. Pose des questions par catégorie, lis la réponse puis touche « Continuer ». Les cartes éliminées gardent leur place. Touche une carte et confirme ta proposition. Tu as trois essais. Une victoire enregistre la fiche dans « Mes découvertes » du pack. Une défaite garde la réponse secrète.
 
-[Aperçu du plateau en français](../docs/previews/solo-dinosaures.webp)
+En rejouant, les huit cartes absentes du plateau précédent reviennent en priorité et la carte mystère change. Le tirage s’appuie sur la partie en mémoire ou sur la sauvegarde active du pack. Chaque pack a sa propre sauvegarde. SQLite sur Android et le stockage local du navigateur conservent les parties en cours et les découvertes.
 
-Le plateau affiche les 24 cartes sur quatre colonnes en portrait standard. Avec du texte agrandi, le joueur peut parcourir deux colonnes. Toucher une carte permet de proposer un nom, puis de confirmer. L’historique des réponses reste disponible après reprise.
+[Aperçu du plateau Animaux](../docs/previews/solo-animaux.webp)
 
-Les questions du pack utilisent le champ facultatif `topic` pour regrouper les choix utiles. Les questions sans catégorie restent accessibles dans « Questions ». Les 32 illustrations WebP générées sont intégrées hors ligne à ce pack de développement. La validation scientifique et éditoriale reste à faire avant certification.
+Le champ facultatif `topic` regroupe les questions et `fact` fournit l’anecdote localisée. Les illustrations WebP sont intégrées à l’application. La validation scientifique et éditoriale reste à faire avant certification.
 
-Les 32 prompts de production des illustrations du pack Dinosaures sont regroupés dans [`assets/packs/dinosaurs/VISUAL_PROMPTS.md`](assets/packs/dinosaurs/VISUAL_PROMPTS.md).
+## Version web
+
+Depuis `app/`, exécuter `flutter pub get` puis `flutter build web --no-web-resources-cdn`. Servir `build/web` avec un serveur HTTP.
 
 ## Commandes
 

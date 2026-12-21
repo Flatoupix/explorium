@@ -27,12 +27,21 @@ class SoloGameEngine {
 
   final Random _random;
 
-  SoloGameState start(PackDefinition pack, {DateTime? now}) {
+  SoloGameState start(
+    PackDefinition pack, {
+    DateTime? now,
+    SoloGameState? previous,
+  }) {
     final shuffledCardIds = pack.cards.map((card) => card.id).toList()
       ..shuffle(_random);
-    final boardCardIds = shuffledCardIds
-        .take(pack.boardSize)
-        .toList(growable: false);
+    final last = previous?.boardCardIds.toSet() ?? <String>{};
+    final boardCardIds = [
+      ...shuffledCardIds.where((id) => !last.contains(id)),
+      ...shuffledCardIds.where(last.contains),
+    ].take(pack.boardSize).toList()..shuffle(_random);
+    final candidates = boardCardIds
+        .where((id) => id != previous?.secretCardId)
+        .toList();
     final timestamp = now ?? DateTime.now();
 
     return SoloGameState(
@@ -40,7 +49,7 @@ class SoloGameEngine {
       packId: pack.id,
       packVersion: pack.version,
       boardCardIds: boardCardIds,
-      secretCardId: boardCardIds[_random.nextInt(boardCardIds.length)],
+      secretCardId: candidates[_random.nextInt(candidates.length)],
       eliminatedCardIds: const <String>{},
       askedQuestionIds: const <String>{},
       attemptsRemaining: 3,

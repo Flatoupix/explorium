@@ -29,12 +29,20 @@ class SoloGameScreen extends StatelessWidget {
   }
 }
 
-class _ActiveGame extends StatelessWidget {
+class _ActiveGame extends StatefulWidget {
   const _ActiveGame({required this.controller, required this.state});
 
   final SoloGameController controller;
   final SoloGameState state;
 
+  @override
+  State<_ActiveGame> createState() => _ActiveGameState();
+}
+
+class _ActiveGameState extends State<_ActiveGame> {
+  SoloGameController get controller => widget.controller;
+  SoloGameState get state => widget.state;
+  String? feedback;
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
@@ -55,18 +63,27 @@ class _ActiveGame extends StatelessWidget {
       fallbackLocale: pack.defaultLocale,
     );
     return Scaffold(
-      backgroundColor: _deep,
+      backgroundColor: switch (pack.id.split('.').last) {
+        'objects' => const Color(0xffc6b5f7),
+        'animals' => const Color(0xffffa786),
+        _ => const Color(0xff80d9ea),
+      },
       body: CustomPaint(
         painter: const _Contours(),
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
+              constraints: BoxConstraints(
+                maxWidth: (MediaQuery.sizeOf(context).height * .62).clamp(
+                  390,
+                  760,
+                ),
+              ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(7, 4, 7, 8),
                 child: DefaultTextStyle.merge(
                   style: const TextStyle(
-                    color: _cream,
+                    color: _deep,
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
                   ),
@@ -74,14 +91,14 @@ class _ActiveGame extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const BackButton(color: _cream),
+                          const BackButton(color: _deep),
                           Expanded(
                             child: Column(
                               children: [
                                 const Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.explore, color: _gold, size: 17),
+                                    Icon(Icons.explore, color: _deep, size: 17),
                                     SizedBox(width: 5),
                                     Text(
                                       'EXPLORIUM',
@@ -110,7 +127,7 @@ class _ActiveGame extends StatelessWidget {
                             tooltip: strings.history,
                             icon: const Icon(
                               Icons.history_rounded,
-                              color: _cream,
+                              color: _deep,
                               size: 29,
                             ),
                             onPressed: () => _history(context),
@@ -138,7 +155,7 @@ class _ActiveGame extends StatelessWidget {
                                 child: Divider(
                                   indent: 8,
                                   endIndent: 8,
-                                  color: _gold,
+                                  color: _deep,
                                 ),
                               ),
                               Expanded(
@@ -157,8 +174,8 @@ class _ActiveGame extends StatelessWidget {
                                   Icons.diamond,
                                   size: 15,
                                   color: i < state.attemptsRemaining
-                                      ? _gold
-                                      : Colors.white24,
+                                      ? _deep
+                                      : Colors.black26,
                                 ),
                             ],
                           ),
@@ -180,8 +197,8 @@ class _ActiveGame extends StatelessWidget {
                                 (box.maxWidth - 5 * (columns - 1)) / columns;
                             final height =
                                 ((box.maxHeight - 5 * (rows - 1)) / rows).clamp(
-                                  width * .60,
-                                  width * 1.17,
+                                  width * .67,
+                                  width * 1.24,
                                 );
                             return GridView.builder(
                               key: const PageStorageKey('solo-board'),
@@ -206,7 +223,7 @@ class _ActiveGame extends StatelessWidget {
                                     card.id,
                                   ),
                                   selected: selected == card.id,
-                                  onTap: controller.isBusy
+                                  onTap: controller.isBusy || feedback != null
                                       ? null
                                       : () {
                                           ScaffoldMessenger.of(
@@ -220,7 +237,47 @@ class _ActiveGame extends StatelessWidget {
                           },
                         ),
                       ),
-                      if (selected != null)
+                      if (feedback != null)
+                        SizedBox(
+                          height: 136,
+                          child: Center(
+                            child: Material(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: SingleChildScrollView(
+                                        child: Text(
+                                          feedback!,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            color: _deep,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    FilledButton(
+                                      onPressed: () =>
+                                          setState(() => feedback = null),
+                                      child: Text(
+                                        locale.languageCode == 'fr'
+                                            ? 'Continuer'
+                                            : 'Continue',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      else if (selected != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Row(
@@ -263,7 +320,7 @@ class _ActiveGame extends StatelessWidget {
                           child: Row(
                             children: [
                               const Expanded(
-                                child: Divider(color: _gold, endIndent: 12),
+                                child: Divider(color: _deep, endIndent: 12),
                               ),
                               Flexible(
                                 flex: 3,
@@ -276,7 +333,7 @@ class _ActiveGame extends StatelessWidget {
                                 ),
                               ),
                               const Expanded(
-                                child: Divider(color: _gold, indent: 12),
+                                child: Divider(color: _deep, indent: 12),
                               ),
                             ],
                           ),
@@ -350,55 +407,78 @@ class _ActiveGame extends StatelessWidget {
       return;
     }
 
-    final questionId = await showModalBottomSheet<String>(
+    final topic = questions.first.topic ?? 'other';
+    final questionId = await showDialog<String>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) {
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.72,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
-                  child: Text(
-                    strings.chooseQuestion,
-                    style: Theme.of(context).textTheme.titleLarge,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text(strings.topic(topic))),
+                  IconButton.filledTonal(
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.close),
                   ),
-                ),
-                Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-                    itemCount: questions.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final question = questions[index];
-                      return ListTile(
-                        minVerticalPadding: 14,
-                        leading: const Icon(Icons.help_outline_rounded),
-                        title: Text(
-                          question.label.resolve(
-                            locale,
-                            fallbackLocale: controller.pack.defaultLocale,
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: 440,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final wide =
+                        box.maxWidth > 300 &&
+                        MediaQuery.textScalerOf(context).scale(14) < 20;
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final q in questions)
+                          SizedBox(
+                            width: wide ? (box.maxWidth - 8) / 2 : box.maxWidth,
+                            child: FilledButton.tonal(
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.all(12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                              ),
+                              onPressed: () => Navigator.pop(ctx, q.id),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    _Topics.symbols[q.id] ??
+                                        _Topics.icons[topic] ??
+                                        Icons.help_outline,
+                                    size: 28,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    q.label.resolve(
+                                      locale,
+                                      fallbackLocale:
+                                          controller.pack.defaultLocale,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => Navigator.pop(context, question.id),
-                      );
-                    },
-                  ),
+                      ],
+                    );
+                  },
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
     if (questionId == null || !context.mounted) {
       return;
@@ -407,13 +487,13 @@ class _ActiveGame extends StatelessWidget {
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${strings.answer(result.answer)} · '
-          '${strings.eliminated(result.eliminatedCount)}',
-        ),
-      ),
+    final question = controller.pack.questionsById[questionId]!.label.resolve(
+      locale,
+      fallbackLocale: controller.pack.defaultLocale,
+    );
+    setState(
+      () => feedback =
+          '$question\n${strings.answer(result.answer)} ! · ${strings.eliminated(result.eliminatedCount)}',
     );
   }
 
@@ -516,12 +596,43 @@ class _Topics extends StatelessWidget {
   final List<PackQuestion> questions;
   final ValueChanged<List<PackQuestion>>? onAsk;
   static const icons = {
-    'diet': '🌿',
-    'size': '📏',
-    'legs': '🐾',
-    'head': '🦖',
-    'body': '🦕',
-    'period': '🐚',
+    'diet': Icons.eco,
+    'size': Icons.straighten,
+    'legs': Icons.pets,
+    'head': Icons.face,
+    'body': Icons.accessibility_new,
+    'period': Icons.schedule,
+    'habitat': Icons.landscape,
+    'family': Icons.hub,
+    'pattern': Icons.grain,
+    'color': Icons.palette,
+    'use': Icons.category,
+    'action': Icons.bolt,
+    'parts': Icons.extension,
+    'shape': Icons.interests,
+    'material': Icons.layers,
+  };
+  static const symbols = {
+    'sea': Icons.waves,
+    'wet': Icons.water_drop,
+    'cold': Icons.ac_unit,
+    'flight': Icons.air,
+    'fish': Icons.set_meal,
+    'vehicle': Icons.directions_car,
+    'music': Icons.music_note,
+    'school': Icons.school,
+    'kitchen': Icons.restaurant,
+    'space': Icons.rocket_launch,
+    'fly': Icons.flight,
+    'heat': Icons.local_fire_department,
+    'draw': Icons.brush,
+    'carnivore': Icons.restaurant,
+    'herbivore': Icons.grass,
+    'small': Icons.zoom_out,
+    'very-large': Icons.zoom_in,
+    'stripes': Icons.view_week,
+    'spots': Icons.bubble_chart,
+    'dots': Icons.more_horiz,
   };
   @override
   Widget build(BuildContext context) {
@@ -548,8 +659,8 @@ class _Topics extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: _cream,
                         foregroundColor: _deep,
-                        disabledBackgroundColor: Colors.white24,
-                        disabledForegroundColor: Colors.white60,
+                        disabledBackgroundColor: Colors.white38,
+                        disabledForegroundColor: Colors.black45,
                         padding: const EdgeInsets.symmetric(horizontal: 5),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
@@ -562,11 +673,12 @@ class _Topics extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Row(
                           children: [
-                            ExcludeSemantics(
-                              child: Text(
-                                icons[id] ?? '🔎',
-                                style: const TextStyle(fontSize: 24),
-                              ),
+                            Icon(
+                              icons[id] ?? Icons.search,
+                              color: group.isEmpty
+                                  ? null
+                                  : const Color(0xff327399),
+                              size: 24,
                             ),
                             const SizedBox(width: 5),
                             Text(
@@ -633,64 +745,47 @@ class _Specimen extends StatelessWidget {
             ),
             child: InkWell(
               onTap: eliminated ? null : onTap,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: Stack(
-                      fit: StackFit.expand,
+              child: eliminated
+                  ? const Center(
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 30,
+                        color: Colors.white70,
+                      ),
+                    )
+                  : Column(
                       children: [
-                        Image.asset(
-                          card.imageAsset,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.centerRight,
-                          color: eliminated ? Colors.grey : null,
-                          colorBlendMode: eliminated
-                              ? BlendMode.saturation
-                              : null,
-                        ),
-                        if (eliminated)
-                          const Center(
-                            child: Icon(
-                              Icons.close_rounded,
-                              color: Colors.white,
-                              size: 32,
-                            ),
-                          )
-                        else if (selected)
-                          const Align(
-                            alignment: Alignment.topRight,
-                            child: CircleAvatar(
-                              radius: 12,
-                              backgroundColor: _gold,
-                              child: Icon(Icons.check, size: 18, color: _deep),
+                        Expanded(
+                          child: SizedBox.expand(
+                            child: Image.asset(
+                              card.imageAsset,
+                              fit: BoxFit.contain,
                             ),
                           ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 3,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              style: TextStyle(
+                                height: 1.05,
+                                fontWeight: FontWeight.w900,
+                                color: selected ? _deep : _cream,
+                                fontSize: MediaQuery.sizeOf(context).width > 540
+                                    ? 18
+                                    : 13,
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 3,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        style: TextStyle(
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                          color: selected ? _deep : _cream,
-                          fontSize: MediaQuery.sizeOf(context).width > 540
-                              ? 18
-                              : 13,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
@@ -728,7 +823,7 @@ class _ResultScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AspectRatio(
-                    aspectRatio: 1.51,
+                    aspectRatio: 1.25,
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(begin: won ? .75 : 1, end: 1),
                       duration: MediaQuery.disableAnimationsOf(context)
@@ -746,7 +841,7 @@ class _ResultScreen extends StatelessWidget {
                               won && winningCard != null
                                   ? winningCard.imageAsset
                                   : controller.pack.coverImage,
-                              fit: BoxFit.cover,
+                              fit: won ? BoxFit.contain : BoxFit.cover,
                               color: won ? null : ExploriumTheme.midnight,
                               colorBlendMode: won ? null : BlendMode.saturation,
                             ),
@@ -797,11 +892,18 @@ class _ResultScreen extends StatelessWidget {
                   ],
                   const SizedBox(height: 12),
                   Text(
-                    won ? strings.victoryBody : strings.defeatBody,
+                    won
+                        ? winningCard?.fact?.resolve(
+                                locale,
+                                fallbackLocale: controller.pack.defaultLocale,
+                              ) ??
+                              strings.victoryBody
+                        : strings.defeatBody,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                  if (winningCard != null)
+                  if (winningCard != null &&
+                      controller.pack.id.endsWith(".dinosaurs"))
                     Padding(
                       padding: const EdgeInsets.only(top: 14),
                       child: Wrap(

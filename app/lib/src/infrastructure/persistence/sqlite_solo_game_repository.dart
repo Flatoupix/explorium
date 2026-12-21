@@ -6,6 +6,8 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/solo/solo_game.dart';
 import '../../domain/solo/solo_game_repository.dart';
 
+SoloGameRepository createRepository() => SqliteSoloGameRepository();
+
 class SqliteSoloGameRepository implements SoloGameRepository {
   SqliteSoloGameRepository({Future<Database> Function()? openDatabase})
     : _openDatabase = openDatabase ?? _openDefaultDatabase;
@@ -13,12 +15,37 @@ class SqliteSoloGameRepository implements SoloGameRepository {
   final Future<Database> Function() _openDatabase;
   Database? _database;
 
+  static const _collection =
+      'CREATE TABLE discoveries(pack TEXT, card TEXT, PRIMARY KEY(pack,card))';
+
+  @override
+  Future<Set<String>> discoveries(String packId) async {
+    final rows = await (await _db).query(
+      'discoveries',
+      where: 'pack = ?',
+      whereArgs: [packId],
+    );
+    return rows.map((row) => row['card'] as String).toSet();
+  }
+
+  @override
+  Future<void> discover(String packId, String cardId) async {
+    await (await _db).insert('discoveries', {
+      'pack': packId,
+      'card': cardId,
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+  }
+
   static Future<Database> _openDefaultDatabase() async {
     final databasesPath = await getDatabasesPath();
     return openDatabase(
       path.join(databasesPath, 'explorium.db'),
-      version: 1,
+      version: 2,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) await db.execute(_collection);
+      },
       onCreate: (database, _) async {
+        await database.execute(_collection);
         await database.execute('''
           CREATE TABLE solo_sessions(
             pack_id TEXT PRIMARY KEY,

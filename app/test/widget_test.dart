@@ -54,6 +54,8 @@ void main() {
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
     expect(controller.state!.eliminatedCardIds, isNotEmpty);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     final resumed = SoloGameController(pack: pack, repository: repo);
     await resumed.initialize();
     await tester.pumpWidget(
@@ -74,6 +76,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Specimen identified!'), findsOneWidget);
     expect(find.byType(Chip), findsWidgets);
+    expect(find.text(secret.fact!.values['en']!), findsOneWidget);
+    final afterWin = SoloGameController(pack: pack, repository: repo);
+    await afterWin.initialize();
+    expect(afterWin.discoveredIds, {secret.id});
   });
   testWidgets('starts a solo expedition from the home screen', (tester) async {
     final controller = SoloGameController(
@@ -130,6 +136,14 @@ void main() {
 }
 
 class _MemorySoloGameRepository implements SoloGameRepository {
+  final found = <String, Set<String>>{};
+  @override
+  Future<Set<String>> discoveries(String packId) async => {...?found[packId]};
+  @override
+  Future<void> discover(String packId, String cardId) async {
+    (found[packId] ??= {}).add(cardId);
+  }
+
   SoloGameState? state;
 
   @override

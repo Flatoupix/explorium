@@ -11,10 +11,12 @@ class ExploriumApp extends StatelessWidget {
     super.key,
     required this.controller,
     this.initializationError,
+    this.others = const [],
   });
 
   final SoloGameController? controller;
   final Object? initializationError;
+  final List<SoloGameController> others;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +36,7 @@ class ExploriumApp extends StatelessWidget {
           ? _InitializationError(error: initializationError!)
           : controller == null
           ? const _LoadingScreen()
-          : HomeScreen(controller: controller!),
+          : HomeScreen(controller: controller!, others: others),
     );
   }
 }

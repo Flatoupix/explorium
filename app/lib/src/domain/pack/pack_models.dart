@@ -80,6 +80,7 @@ class PackCard {
     required this.id,
     required this.name,
     required this.imageAsset,
+    this.fact,
     required this.attributes,
   });
 
@@ -89,6 +90,7 @@ class PackCard {
     return PackCard(
       id: map['id']! as String,
       name: LocalizedText.fromJson(map['name']),
+      fact: map['fact'] == null ? null : LocalizedText.fromJson(map['fact']),
       imageAsset: map['image']! as String,
       attributes: rawAttributes.map(
         (key, value) => MapEntry(key, value! as bool),
@@ -99,6 +101,7 @@ class PackCard {
   final String id;
   final LocalizedText name;
   final String imageAsset;
+  final LocalizedText? fact;
   final PackAttributes attributes;
 }
 

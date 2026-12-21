@@ -50,6 +50,15 @@ class AppStrings {
       _fr ? 'Aucune question posée.' : 'No questions yet.';
   String get chooseCard => _fr ? 'Choisis une carte' : 'Choose a card';
   String topic(String id) => switch (id) {
+    'habitat' => 'Habitat',
+    'family' => _fr ? 'Famille' : 'Family',
+    'pattern' => _fr ? 'Motif' : 'Pattern',
+    'color' => _fr ? 'Couleur' : 'Colour',
+    'use' => _fr ? 'Usage' : 'Use',
+    'action' => 'Action',
+    'parts' => _fr ? 'Pièces' : 'Parts',
+    'shape' => _fr ? 'Forme' : 'Shape',
+    'material' => _fr ? 'Matière' : 'Material',
     'diet' => _fr ? 'Régime' : 'Diet',
     'size' => _fr ? 'Taille' : 'Size',
     'legs' => _fr ? 'Pattes' : 'Legs',
@@ -85,14 +94,14 @@ class AppStrings {
       ? '$count essai${count > 1 ? 's' : ''}'
       : '$count guess${count == 1 ? '' : 'es'}';
   String get wrongProposal =>
-      _fr ? 'Ce n’est pas le bon spécimen.' : 'That is not the right specimen.';
-  String get victory => _fr ? 'Spécimen identifié !' : 'Specimen identified!';
+      _fr ? 'Essaie une autre carte.' : 'That is not the right specimen.';
+  String get victory => _fr ? 'Carte trouvée !' : 'Specimen identified!';
   String get victoryBody => _fr
       ? 'Belle déduction. Tu as complété cette expédition.'
       : 'Great deduction. You completed this expedition.';
   String get defeat => _fr ? 'Le mystère demeure…' : 'The mystery remains…';
   String get defeatBody => _fr
-      ? 'Tes trois propositions sont épuisées. Le spécimen reste secret pour ta prochaine expédition.'
+      ? 'Tes trois propositions sont épuisées. La carte reste secrète pour ta prochaine expédition.'
       : 'You used all three guesses. The specimen stays secret for your next expedition.';
   String get playAgain => _fr ? 'Rejouer' : 'Play again';
   String get backToCamp => _fr ? 'Retour au camp' : 'Back to camp';

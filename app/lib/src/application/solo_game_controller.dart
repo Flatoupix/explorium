@@ -16,6 +16,8 @@ class SoloGameController extends ChangeNotifier {
   final SoloGameRepository repository;
   final SoloGameEngine _engine;
 
+  Set<String> _discovered = {};
+  Set<String> get discoveredIds => Set.unmodifiable(_discovered);
   SoloGameState? _state;
   String? _selectedCardId;
   bool _isBusy = false;
@@ -37,6 +39,7 @@ class SoloGameController extends ChangeNotifier {
   Future<void> initialize() async {
     _setBusy(true);
     try {
+      _discovered = await repository.discoveries(pack.id);
       final saved = await repository.loadActive(pack.id);
       if (saved != null && saved.packVersion == pack.version) {
         _state = saved;
@@ -51,7 +54,7 @@ class SoloGameController extends ChangeNotifier {
   Future<void> startNewGame() async {
     _setBusy(true);
     try {
-      _state = _engine.start(pack);
+      _state = _engine.start(pack, previous: _state);
       _selectedCardId = null;
       await repository.save(_state!);
     } finally {
@@ -103,6 +106,10 @@ class SoloGameController extends ChangeNotifier {
     try {
       final result = _engine.propose(state: current, cardId: selected);
       _state = result.state;
+      if (result.isCorrect) {
+        await repository.discover(pack.id, selected);
+        _discovered.add(selected);
+      }
       if (!result.isCorrect) {
         _selectedCardId = null;
       }
