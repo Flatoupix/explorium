@@ -24,6 +24,40 @@ class AppStrings {
   String get howToPlay => _fr
       ? 'Pose des questions, élimine les pistes et identifie le spécimen mystère en trois propositions maximum.'
       : 'Ask questions, eliminate leads, and identify the mystery specimen in no more than three guesses.';
+  String trait(String id, String fallback) => switch (id) {
+    'carnivore' => 'Carnivore',
+    'herbivore' => 'Herbivore',
+    'bipedal' => _fr ? 'Bipède' : 'Biped',
+    'quadrupedal' => _fr ? 'Quadrupède' : 'Quadruped',
+    'long-neck' => _fr ? 'Long cou' : 'Long neck',
+    'horns' => _fr ? 'Cornes' : 'Horns',
+    'armor' => _fr ? 'Armure' : 'Armor',
+    'crest' => _fr ? 'Crête' : 'Crest',
+    'feathers' => _fr ? 'Plumes' : 'Feathers',
+    'very-large' => _fr ? 'Très grand' : 'Very large',
+    'cretaceous' => _fr ? 'Crétacé' : 'Cretaceous',
+    'jurassic' => _fr ? 'Jurassique' : 'Jurassic',
+    'triassic' => _fr ? 'Trias' : 'Triassic',
+    'sail' => _fr ? 'Voile dorsale' : 'Back sail',
+    'duck-bill' => _fr ? 'Bec de canard' : 'Duck bill',
+    'tail-weapon' => _fr ? 'Queue armée' : 'Tail weapon',
+    'small' => _fr ? 'Petite taille' : 'Small',
+    'long-snout' => _fr ? 'Long museau' : 'Long snout',
+    _ => '$fallback ${answer(true)}',
+  };
+  String get history => _fr ? 'Historique' : 'History';
+  String get emptyHistory =>
+      _fr ? 'Aucune question posée.' : 'No questions yet.';
+  String get chooseCard => _fr ? 'Choisis une carte' : 'Choose a card';
+  String topic(String id) => switch (id) {
+    'diet' => _fr ? 'Régime' : 'Diet',
+    'size' => _fr ? 'Taille' : 'Size',
+    'legs' => _fr ? 'Pattes' : 'Legs',
+    'head' => _fr ? 'Tête' : 'Head',
+    'body' => _fr ? 'Corps' : 'Body',
+    'period' => _fr ? 'Période' : 'Period',
+    _ => 'Questions',
+  };
   String get askQuestion => _fr ? 'Poser une question' : 'Ask a question';
   String get propose => _fr ? 'Proposer' : 'Guess';
   String get chooseQuestion =>
@@ -48,7 +82,7 @@ class AppStrings {
       : '$count card${count == 1 ? '' : 's'} eliminated';
   String remaining(int count) => _fr ? '$count en lice' : '$count remaining';
   String attempts(int count) => _fr
-      ? '$count proposition${count > 1 ? 's' : ''}'
+      ? '$count essai${count > 1 ? 's' : ''}'
       : '$count guess${count == 1 ? '' : 'es'}';
   String get wrongProposal =>
       _fr ? 'Ce n’est pas le bon spécimen.' : 'That is not the right specimen.';

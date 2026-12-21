@@ -43,90 +43,306 @@ class _ActiveGame extends StatelessWidget {
     final cardsById = pack.cardsById;
     final activeCount = state.activeCardIds.length;
 
+    final questions = controller.usefulQuestions;
+    final selected = controller.selectedCardId;
+    final available = {for (final q in pack.questions) q.topic ?? 'other'};
+    final topics = {
+      ..._Topics.icons.keys.where(available.contains),
+      ...available,
+    };
+    final title = pack.title.resolve(
+      locale,
+      fallbackLocale: pack.defaultLocale,
+    );
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              pack.title.resolve(locale, fallbackLocale: pack.defaultLocale),
-              style: Theme.of(context).textTheme.titleMedium,
+      backgroundColor: _deep,
+      body: CustomPaint(
+        painter: const _Contours(),
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(7, 4, 7, 8),
+                child: DefaultTextStyle.merge(
+                  style: const TextStyle(
+                    color: _cream,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          const BackButton(color: _cream),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.explore, color: _gold, size: 17),
+                                    SizedBox(width: 5),
+                                    Text(
+                                      'EXPLORIUM',
+                                      style: TextStyle(
+                                        letterSpacing: 3,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    title,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 28,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: strings.history,
+                            icon: const Icon(
+                              Icons.history_rounded,
+                              color: _cream,
+                              size: 29,
+                            ),
+                            onPressed: () => _history(context),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 4,
+                        ),
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.15,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 3,
+                                child: FittedBox(
+                                  alignment: Alignment.centerLeft,
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(strings.remaining(activeCount)),
+                                ),
+                              ),
+                              const Expanded(
+                                child: Divider(
+                                  indent: 8,
+                                  endIndent: 8,
+                                  color: _gold,
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: FittedBox(
+                                  alignment: Alignment.centerRight,
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    strings.attempts(state.attemptsRemaining),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              for (int i = 0; i < 3; i++)
+                                Icon(
+                                  Icons.diamond,
+                                  size: 15,
+                                  color: i < state.attemptsRemaining
+                                      ? _gold
+                                      : Colors.white24,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final largeText =
+                                MediaQuery.textScalerOf(context).scale(12) > 16;
+                            final columns = largeText
+                                ? 2
+                                : box.maxWidth > box.maxHeight * 1.25
+                                ? 6
+                                : 4;
+                            final rows = (state.boardCardIds.length / columns)
+                                .ceil();
+                            final width =
+                                (box.maxWidth - 5 * (columns - 1)) / columns;
+                            final height =
+                                ((box.maxHeight - 5 * (rows - 1)) / rows).clamp(
+                                  width * .60,
+                                  width * 1.17,
+                                );
+                            return GridView.builder(
+                              key: const PageStorageKey('solo-board'),
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: columns,
+                                    mainAxisSpacing: 5,
+                                    crossAxisSpacing: 5,
+                                    mainAxisExtent: height,
+                                  ),
+                              itemCount: state.boardCardIds.length,
+                              itemBuilder: (context, index) {
+                                final card =
+                                    cardsById[state.boardCardIds[index]]!;
+                                return _Specimen(
+                                  card: card,
+                                  name: card.name.resolve(
+                                    locale,
+                                    fallbackLocale: pack.defaultLocale,
+                                  ),
+                                  eliminated: state.eliminatedCardIds.contains(
+                                    card.id,
+                                  ),
+                                  selected: selected == card.id,
+                                  onTap: controller.isBusy
+                                      ? null
+                                      : () {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).removeCurrentSnackBar();
+                                          controller.selectCard(card.id);
+                                        },
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                      if (selected != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              IconButton(
+                                tooltip: strings.cancel,
+                                onPressed: () =>
+                                    controller.selectCard(selected),
+                                icon: const Icon(Icons.close, color: _cream),
+                              ),
+                              Expanded(
+                                child: FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: _gold,
+                                    foregroundColor: _deep,
+                                  ),
+                                  onPressed: controller.isBusy
+                                      ? null
+                                      : () => _propose(context),
+                                  icon: const Icon(Icons.check_circle_outline),
+                                  label: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '${strings.propose} · ${cardsById[selected]!.name.resolve(locale, fallbackLocale: pack.defaultLocale)}',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (questions.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Text(strings.chooseCard),
+                        )
+                      else ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            children: [
+                              const Expanded(
+                                child: Divider(color: _gold, endIndent: 12),
+                              ),
+                              Flexible(
+                                flex: 3,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    strings.askQuestion,
+                                    style: const TextStyle(fontSize: 18),
+                                  ),
+                                ),
+                              ),
+                              const Expanded(
+                                child: Divider(color: _gold, indent: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        _Topics(
+                          topics: topics,
+                          questions: questions,
+                          onAsk: controller.isBusy
+                              ? null
+                              : (group) => _askQuestion(context, group),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             ),
-            Text(
-              strings.soloExpedition,
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-          ],
+          ),
         ),
       ),
-      body: SafeArea(
-        top: false,
-        child: Column(
+    );
+  }
+
+  void _history(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final pack = controller.pack;
+    final answers = pack.cardsById[state.secretCardId]!.attributes;
+    final byId = pack.questionsById;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: _GameStatus(
-                remainingLabel: strings.remaining(activeCount),
-                attemptsLabel: strings.attempts(state.attemptsRemaining),
-                attempts: state.attemptsRemaining,
+            ListTile(
+              title: Text(
+                strings.history,
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns = switch (constraints.maxWidth) {
-                    < 380 => 2,
-                    < 560 => 3,
-                    < 840 => 4,
-                    _ => 6,
-                  };
-                  return GridView.builder(
-                    key: const PageStorageKey('solo-board'),
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                      childAspectRatio: 0.72,
+            if (state.askedQuestionIds.isEmpty)
+              ListTile(title: Text(strings.emptyHistory)),
+            for (final id in state.askedQuestionIds)
+              if (byId[id] case final q?)
+                ListTile(
+                  title: Text(
+                    q.label.resolve(
+                      strings.locale,
+                      fallbackLocale: pack.defaultLocale,
                     ),
-                    itemCount: state.boardCardIds.length,
-                    itemBuilder: (context, index) {
-                      final card = cardsById[state.boardCardIds[index]]!;
-                      return _DinosaurCard(
-                        card: card,
-                        displayName: card.name.resolve(
-                          locale,
-                          fallbackLocale: pack.defaultLocale,
-                        ),
-                        isEliminated: state.eliminatedCardIds.contains(card.id),
-                        isSelected: controller.selectedCardId == card.id,
-                        onTap: () => controller.selectCard(card.id),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-            _GameActions(
-              canPropose:
-                  controller.selectedCardId != null && !controller.isBusy,
-              canAsk:
-                  controller.usefulQuestions.isNotEmpty && !controller.isBusy,
-              askLabel: strings.askQuestion,
-              proposeLabel: strings.propose,
-              onAsk: () => _askQuestion(context),
-              onPropose: () => _propose(context),
-            ),
+                  ),
+                  trailing: Text(strings.answer(answers[q.attributeId]!)),
+                ),
           ],
         ),
       ),
     );
   }
 
-  Future<void> _askQuestion(BuildContext context) async {
+  Future<void> _askQuestion(
+    BuildContext context,
+    List<PackQuestion> questions,
+  ) async {
     final strings = AppStrings.of(context);
     final locale = Localizations.localeOf(context);
-    final questions = controller.usefulQuestions;
     if (questions.isEmpty) {
       ScaffoldMessenger.of(
         context,
@@ -219,11 +435,17 @@ class _ActiveGame extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(strings.confirmProposal),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(selectedCard.imageAsset),
+            ),
+            const SizedBox(height: 10),
             Text(selectedName, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 10),
             Text(strings.proposalWarning(state.attemptsRemaining)),
@@ -255,141 +477,192 @@ class _ActiveGame extends StatelessWidget {
   }
 }
 
-class _GameStatus extends StatelessWidget {
-  const _GameStatus({
-    required this.remainingLabel,
-    required this.attemptsLabel,
-    required this.attempts,
-  });
+const _deep = Color(0xff003d40);
+const _cream = Color(0xfffff1d5);
+const _gold = Color(0xffffbf49);
 
-  final String remainingLabel;
-  final String attemptsLabel;
-  final int attempts;
+class _Contours extends CustomPainter {
+  const _Contours();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..color = const Color(0x1918e3bf)
+      ..style = PaintingStyle.stroke;
+    for (final center in [Offset.zero, size.bottomRight(Offset.zero)]) {
+      for (double radius = 26; radius < size.width; radius += 14) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: center,
+            width: radius * 1.6,
+            height: radius * 2.7,
+          ),
+          pen,
+        );
+      }
+    }
+  }
 
   @override
+  bool shouldRepaint(_Contours oldDelegate) => false;
+}
+
+class _Topics extends StatelessWidget {
+  const _Topics({
+    required this.topics,
+    required this.questions,
+    required this.onAsk,
+  });
+  final Set<String> topics;
+  final List<PackQuestion> questions;
+  final ValueChanged<List<PackQuestion>>? onAsk;
+  static const icons = {
+    'diet': '🌿',
+    'size': '📏',
+    'legs': '🐾',
+    'head': '🦖',
+    'body': '🦕',
+    'period': '🐚',
+  };
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.filter_alt_outlined, size: 19),
-          const SizedBox(width: 7),
-          Text(remainingLabel, style: Theme.of(context).textTheme.labelLarge),
-          const Spacer(),
-          Semantics(
-            label: attemptsLabel,
-            child: Row(
-              children: List.generate(
-                3,
-                (index) => Padding(
-                  padding: const EdgeInsets.only(left: 3),
-                  child: Icon(
-                    index < attempts
-                        ? Icons.explore_rounded
-                        : Icons.explore_outlined,
-                    size: 19,
-                    color: index < attempts
-                        ? ExploriumTheme.coral
-                        : Theme.of(context).colorScheme.outline,
-                  ),
-                ),
+    final strings = AppStrings.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = topics.length.clamp(1, 3);
+        final width = (box.maxWidth - 6 * (columns - 1)) / columns;
+        return Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final id in topics)
+              Builder(
+                builder: (context) {
+                  final group = questions
+                      .where((q) => (q.topic ?? 'other') == id)
+                      .toList();
+                  return SizedBox(
+                    width: width,
+                    height: box.maxWidth > 540 ? 64 : 48,
+                    child: FilledButton(
+                      key: ValueKey('topic-$id'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _cream,
+                        foregroundColor: _deep,
+                        disabledBackgroundColor: Colors.white24,
+                        disabledForegroundColor: Colors.white60,
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      onPressed: group.isEmpty || onAsk == null
+                          ? null
+                          : () => onAsk!(group),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          children: [
+                            ExcludeSemantics(
+                              child: Text(
+                                icons[id] ?? '🔎',
+                                style: const TextStyle(fontSize: 24),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              strings.topic(id),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 17,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
-            ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
 
-class _DinosaurCard extends StatelessWidget {
-  const _DinosaurCard({
+class _Specimen extends StatelessWidget {
+  const _Specimen({
     required this.card,
-    required this.displayName,
-    required this.isEliminated,
-    required this.isSelected,
+    required this.name,
+    required this.eliminated,
+    required this.selected,
     required this.onTap,
   });
-
   final PackCard card;
-  final String displayName;
-  final bool isEliminated;
-  final bool isSelected;
-  final VoidCallback onTap;
-
+  final String name;
+  final bool eliminated, selected;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final semanticsSuffix = isEliminated
-        ? strings.eliminatedLabel
-        : isSelected
-        ? strings.selected
-        : '';
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 280);
     return Semantics(
-      button: !isEliminated,
-      selected: isSelected,
-      label: '$displayName $semanticsSuffix',
+      label: eliminated ? '$name ${strings.eliminatedLabel}' : name,
+      selected: selected,
+      enabled: !eliminated,
+      button: true,
+      excludeSemantics: true,
+      onTap: eliminated ? null : onTap,
       child: AnimatedOpacity(
-        opacity: isEliminated ? 0.30 : 1,
-        duration: const Duration(milliseconds: 260),
-        child: Material(
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: isEliminated ? null : onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  width: isSelected ? 3 : 1,
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.secondary
-                      : Theme.of(context).colorScheme.outlineVariant,
-                ),
+        duration: duration,
+        opacity: eliminated ? 0.43 : 1,
+        child: AnimatedScale(
+          duration: duration,
+          scale: eliminated ? 0.93 : 1,
+          child: Material(
+            color: selected ? _gold : const Color(0xff002c30),
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(11),
+              side: BorderSide(
+                color: selected ? _gold : _cream,
+                width: selected ? 3 : 1.4,
               ),
+            ),
+            child: InkWell(
+              onTap: eliminated ? null : onTap,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        Image.asset(card.imageAsset, fit: BoxFit.cover),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                ExploriumTheme.midnight.withValues(alpha: 0.72),
-                              ],
-                            ),
-                          ),
+                        Image.asset(
+                          card.imageAsset,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.centerRight,
+                          color: eliminated ? Colors.grey : null,
+                          colorBlendMode: eliminated
+                              ? BlendMode.saturation
+                              : null,
                         ),
-                        if (isEliminated)
+                        if (eliminated)
                           const Center(
                             child: Icon(
                               Icons.close_rounded,
-                              color: ExploriumTheme.ivory,
-                              size: 42,
+                              color: Colors.white,
+                              size: 32,
                             ),
                           )
-                        else
-                          Center(
-                            child: Text(
-                              displayName.characters.first.toUpperCase(),
-                              style: const TextStyle(
-                                color: ExploriumTheme.ivory,
-                                fontSize: 30,
-                                fontWeight: FontWeight.w900,
-                              ),
+                        else if (selected)
+                          const Align(
+                            alignment: Alignment.topRight,
+                            child: CircleAvatar(
+                              radius: 12,
+                              backgroundColor: _gold,
+                              child: Icon(Icons.check, size: 18, color: _deep),
                             ),
                           ),
                       ],
@@ -397,76 +670,28 @@ class _DinosaurCard extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 8,
+                      horizontal: 4,
+                      vertical: 3,
                     ),
-                    child: Text(
-                      displayName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        height: 1.05,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        style: TextStyle(
+                          height: 1.05,
+                          fontWeight: FontWeight.w900,
+                          color: selected ? _deep : _cream,
+                          fontSize: MediaQuery.sizeOf(context).width > 540
+                              ? 18
+                              : 13,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GameActions extends StatelessWidget {
-  const _GameActions({
-    required this.canPropose,
-    required this.canAsk,
-    required this.askLabel,
-    required this.proposeLabel,
-    required this.onAsk,
-    required this.onPropose,
-  });
-
-  final bool canPropose;
-  final bool canAsk;
-  final String askLabel;
-  final String proposeLabel;
-  final VoidCallback onAsk;
-  final VoidCallback onPropose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      elevation: 8,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: OutlinedButton.icon(
-                  onPressed: canAsk ? onAsk : null,
-                  icon: const Icon(Icons.help_outline_rounded),
-                  label: Text(askLabel, maxLines: 1),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: FilledButton.icon(
-                  onPressed: canPropose ? onPropose : null,
-                  icon: const Icon(Icons.flag_outlined),
-                  label: Text(proposeLabel, maxLines: 1),
-                ),
-              ),
-            ],
           ),
         ),
       ),
@@ -503,39 +728,51 @@ class _ResultScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AspectRatio(
-                    aspectRatio: 1.15,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(28),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.asset(
-                            won && winningCard != null
-                                ? winningCard.imageAsset
-                                : controller.pack.coverImage,
-                            fit: BoxFit.cover,
-                            color: won ? null : ExploriumTheme.midnight,
-                            colorBlendMode: won ? null : BlendMode.saturation,
-                          ),
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: won
-                                  ? Colors.transparent
-                                  : ExploriumTheme.midnight.withValues(
-                                      alpha: 0.62,
-                                    ),
+                    aspectRatio: 1.51,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: won ? .75 : 1, end: 1),
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 500),
+                      curve: Curves.easeOutBack,
+                      builder: (context, value, child) =>
+                          Transform.scale(scale: value, child: child),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(28),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              won && winningCard != null
+                                  ? winningCard.imageAsset
+                                  : controller.pack.coverImage,
+                              fit: BoxFit.cover,
+                              color: won ? null : ExploriumTheme.midnight,
+                              colorBlendMode: won ? null : BlendMode.saturation,
                             ),
-                          ),
-                          Center(
-                            child: Icon(
-                              won
-                                  ? Icons.emoji_events_outlined
-                                  : Icons.help_outline,
-                              size: 78,
-                              color: ExploriumTheme.ivory,
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: won
+                                    ? Colors.transparent
+                                    : ExploriumTheme.midnight.withValues(
+                                        alpha: 0.62,
+                                      ),
+                              ),
                             ),
-                          ),
-                        ],
+                            Align(
+                              alignment: won
+                                  ? Alignment.bottomRight
+                                  : Alignment.center,
+                              child: Icon(
+                                won
+                                    ? Icons.emoji_events_outlined
+                                    : Icons.help_outline,
+                                size: won ? 40 : 78,
+                                color: ExploriumTheme.ivory,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -564,6 +801,30 @@ class _ResultScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
+                  if (winningCard != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 6,
+                        children: [
+                          for (final q in controller.pack.questions)
+                            if (winningCard.attributes[q.attributeId] == true)
+                              Chip(
+                                label: Text(
+                                  strings.trait(
+                                    q.id,
+                                    q.label.resolve(
+                                      locale,
+                                      fallbackLocale:
+                                          controller.pack.defaultLocale,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
                   const SizedBox(height: 30),
                   FilledButton.icon(
                     onPressed: controller.isBusy

@@ -1,3 +1,4 @@
+import 'package:explorium/src/infrastructure/pack/asset_pack_repository.dart';
 import 'package:explorium/src/app/explorium_app.dart';
 import 'package:explorium/src/application/solo_game_controller.dart';
 import 'package:explorium/src/domain/solo/solo_game.dart';
@@ -9,6 +10,71 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/test_pack.dart';
 
 void main() {
+  testWidgets('dinosaur board, history after resume and confirmed discovery', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final pack = await AssetPackRepository().load(
+      'assets/packs/dinosaurs/pack.json',
+    );
+    final repo = _MemorySoloGameRepository();
+    final controller = SoloGameController(pack: pack, repository: repo);
+    await controller.startNewGame();
+    for (final size in [
+      const Size(320, 568),
+      const Size(768, 1024),
+      const Size(390, 844),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        MaterialApp(home: SoloGameScreen(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final grid = tester.widget<GridView>(find.byType(GridView));
+      expect(grid.semanticChildCount, 24);
+      expect(
+        tester.getBottomLeft(find.byType(Image).last).dy,
+        lessThan(tester.getTopLeft(find.text('Ask a question')).dy),
+      );
+      expect(find.byKey(const ValueKey('topic-diet')), findsOneWidget);
+    }
+    for (final id in controller.state!.boardCardIds) {
+      expect(
+        find.text(pack.cardsById[id]!.name.values['en']!).hitTestable(),
+        findsOneWidget,
+      );
+    }
+    final q = controller.usefulQuestions.first;
+    await tester.tap(find.byKey(ValueKey('topic-${q.topic}')));
+    await tester.pumpAndSettle();
+    final label = q.label.values['en']!;
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+    expect(controller.state!.eliminatedCardIds, isNotEmpty);
+    final resumed = SoloGameController(pack: pack, repository: repo);
+    await resumed.initialize();
+    await tester.pumpWidget(
+      MaterialApp(home: SoloGameScreen(controller: resumed)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('History'));
+    await tester.pumpAndSettle();
+    expect(find.text(label), findsOneWidget);
+    await tester.tapAt(const Offset(20, 30));
+    await tester.pumpAndSettle();
+    final secret = pack.cardsById[resumed.state!.secretCardId]!;
+    await tester.tap(find.text(secret.name.values['en']!));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Guess ·'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Specimen identified!'), findsOneWidget);
+    expect(find.byType(Chip), findsWidgets);
+  });
   testWidgets('starts a solo expedition from the home screen', (tester) async {
     final controller = SoloGameController(
       pack: makeTestPack(cardCount: 24, boardSize: 24),

@@ -55,6 +55,7 @@ class PackQuestion {
   const PackQuestion({
     required this.id,
     required this.attributeId,
+    this.topic,
     required this.label,
   });
 
@@ -62,6 +63,7 @@ class PackQuestion {
     final map = json! as Map<String, dynamic>;
     return PackQuestion(
       id: map['id']! as String,
+      topic: map['topic'] as String?,
       attributeId: map['attributeId']! as String,
       label: LocalizedText.fromJson(map['label']),
     );
@@ -69,6 +71,7 @@ class PackQuestion {
 
   final String id;
   final String attributeId;
+  final String? topic;
   final LocalizedText label;
 }
 

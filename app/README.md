@@ -14,7 +14,11 @@ Client Flutter Android d’Explorium. La tranche verticale actuelle couvre le mo
 - mise en page portrait adaptative téléphone et tablette ;
 - pack JSON validé au chargement, sans contenu codé dans le moteur.
 
-Le visuel de pack est une illustration originale temporaire réutilisée comme placeholder sur les cartes. Les illustrations individuelles et la validation scientifique sont hors de cette première tranche.
+[Aperçu du plateau en français](../docs/previews/solo-dinosaures.webp)
+
+Le plateau affiche les 24 cartes sur quatre colonnes en portrait standard. Avec du texte agrandi, le joueur peut parcourir deux colonnes. Toucher une carte permet de proposer un nom, puis de confirmer. L’historique des réponses reste disponible après reprise.
+
+Les questions du pack utilisent le champ facultatif `topic` pour regrouper les choix utiles. Les questions sans catégorie restent accessibles dans « Questions ». Les 32 illustrations WebP générées sont intégrées hors ligne à ce pack de développement. La validation scientifique et éditoriale reste à faire avant certification.
 
 Les 32 prompts de production des illustrations du pack Dinosaures sont regroupés dans [`assets/packs/dinosaurs/VISUAL_PROMPTS.md`](assets/packs/dinosaurs/VISUAL_PROMPTS.md).
 
