@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'question_picture.dart';
 
 import '../../application/solo_game_controller.dart';
 import '../../core/localization/app_strings.dart';
@@ -411,6 +412,7 @@ class _ActiveGameState extends State<_ActiveGame> {
     final questionId = await showDialog<String>(
       context: context,
       builder: (ctx) => Dialog(
+        backgroundColor: const Color(0xffeef5fc),
         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -419,10 +421,26 @@ class _ActiveGameState extends State<_ActiveGame> {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(strings.topic(topic))),
-                  IconButton.filledTonal(
+                  const SizedBox(width: 48),
+                  Expanded(
+                    child: Text(
+                      strings.topic(topic).toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xff26364a),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 21,
+                      ),
+                    ),
+                  ),
+                  IconButton.filled(
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xffbd5454),
+                      foregroundColor: Colors.white,
+                    ),
                     onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close),
+                    tooltip: MaterialLocalizations.of(ctx).closeButtonTooltip,
+                    icon: const Icon(Icons.close_rounded),
                   ),
                 ],
               ),
@@ -432,42 +450,23 @@ class _ActiveGameState extends State<_ActiveGame> {
                 child: LayoutBuilder(
                   builder: (context, box) {
                     final wide =
-                        box.maxWidth > 300 &&
+                        box.maxWidth >= 252 &&
                         MediaQuery.textScalerOf(context).scale(14) < 20;
                     return Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      spacing: 10,
+                      runSpacing: 12,
                       children: [
                         for (final q in questions)
                           SizedBox(
-                            width: wide ? (box.maxWidth - 8) / 2 : box.maxWidth,
-                            child: FilledButton.tonal(
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.all(12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                              ),
-                              onPressed: () => Navigator.pop(ctx, q.id),
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    _Topics.symbols[q.id] ??
-                                        _Topics.icons[topic] ??
-                                        Icons.help_outline,
-                                    size: 28,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    q.label.resolve(
-                                      locale,
-                                      fallbackLocale:
-                                          controller.pack.defaultLocale,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
-                              ),
+                            width: wide
+                                ? (box.maxWidth - 10) / 2
+                                : box.maxWidth,
+                            child: _QuestionChoice(
+                              question: q,
+                              locale: locale,
+                              fallback: controller.pack.defaultLocale,
+                              onTap: () => Navigator.pop(ctx, q.id),
                             ),
                           ),
                       ],
@@ -475,6 +474,7 @@ class _ActiveGameState extends State<_ActiveGame> {
                   },
                 ),
               ),
+              const SizedBox(height: 4),
             ],
           ),
         ),
@@ -611,28 +611,6 @@ class _Topics extends StatelessWidget {
     'parts': Icons.extension,
     'shape': Icons.interests,
     'material': Icons.layers,
-  };
-  static const symbols = {
-    'sea': Icons.waves,
-    'wet': Icons.water_drop,
-    'cold': Icons.ac_unit,
-    'flight': Icons.air,
-    'fish': Icons.set_meal,
-    'vehicle': Icons.directions_car,
-    'music': Icons.music_note,
-    'school': Icons.school,
-    'kitchen': Icons.restaurant,
-    'space': Icons.rocket_launch,
-    'fly': Icons.flight,
-    'heat': Icons.local_fire_department,
-    'draw': Icons.brush,
-    'carnivore': Icons.restaurant,
-    'herbivore': Icons.grass,
-    'small': Icons.zoom_out,
-    'very-large': Icons.zoom_in,
-    'stripes': Icons.view_week,
-    'spots': Icons.bubble_chart,
-    'dots': Icons.more_horiz,
   };
   @override
   Widget build(BuildContext context) {
@@ -943,6 +921,76 @@ class _ResultScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestionChoice extends StatelessWidget {
+  const _QuestionChoice({
+    required this.question,
+    required this.locale,
+    required this.fallback,
+    required this.onTap,
+  });
+  final PackQuestion question;
+  final Locale locale;
+  final String fallback;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final full = question.label.resolve(locale, fallbackLocale: fallback);
+    final captions = questionCaptions[question.id];
+    final label = captions == null
+        ? full
+        : locale.languageCode == 'fr'
+        ? captions.$1
+        : captions.$2;
+    return Semantics(
+      label: full,
+      button: true,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Tooltip(
+        message: full,
+        child: FilledButton(
+          key: ValueKey('question-${question.id}'),
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xff243247),
+            elevation: 2,
+            shadowColor: const Color(0xffa4b7ca),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+          onPressed: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 62,
+                child: Center(child: QuestionPicture(question.id)),
+              ),
+              const SizedBox(height: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 34),
+                child: Center(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 1.1,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

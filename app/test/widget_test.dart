@@ -51,7 +51,7 @@ void main() {
     await tester.tap(find.byKey(ValueKey('topic-${q.topic}')));
     await tester.pumpAndSettle();
     final label = q.label.values['en']!;
-    await tester.tap(find.text(label));
+    await tester.tap(find.byKey(ValueKey('question-${q.id}')));
     await tester.pumpAndSettle();
     expect(controller.state!.eliminatedCardIds, isNotEmpty);
     await tester.tap(find.text('Continue'));

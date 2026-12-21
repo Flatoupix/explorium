@@ -1,3 +1,4 @@
+import 'package:explorium/src/presentation/solo/question_picture.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -13,6 +14,13 @@ void main() {
         jsonDecode(File('assets/packs/$name/pack.json').readAsStringSync()),
       );
       const PackValidator().validate(pack);
+      for (final q in pack.questions) {
+        expect(questionCaptions[q.id], isNotNull, reason: q.id);
+        final path = QuestionPicture.asset(q.id);
+        if (path != null) {
+          expect(File(path).existsSync(), isTrue, reason: path);
+        }
+      }
       expect(pack.cards.length, 32);
       expect(pack.cards.map((c) => c.imageAsset).toSet().length, 32);
       for (final card in pack.cards) {

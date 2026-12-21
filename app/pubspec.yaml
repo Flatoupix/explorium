@@ -59,6 +59,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/pictograms/
     - assets/packs/animals/pack.json
     - assets/packs/animals/images/
     - assets/packs/objects/pack.json
