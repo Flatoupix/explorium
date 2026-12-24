@@ -6,9 +6,9 @@ Explorium est une plateforme de découverte utilisant un gameplay de déduction.
 
 ## État du projet
 
-La vision, le périmètre MVP et les décisions d’architecture ont été validés le 2026-08-03. La première tranche verticale Android est maintenant disponible dans [`app/`](app/README.md).
+[**Handoff visuel et technique**](docs/HANDOFF.md) · [Planches des cartes et pictogrammes](docs/visuels/README.md) · [Guide de lancement](app/README.md)
 
-Cette tranche permet de lancer une partie Solo Dinosaures, poser des questions structurées, éliminer automatiquement les cartes, effectuer jusqu’à trois propositions et reprendre une partie sauvegardée localement.
+Le Solo propose trois packs de développement, Animaux, Dinosaures et Objets. Chaque partie présente 24 des 32 cartes du pack. Les questions illustrées guident la déduction et les victoires enrichissent « Mes découvertes ». La version web permet de tester le parcours. La compilation Android de cette refonte reste à vérifier.
 
 ## Lancer l’application
 
@@ -63,4 +63,4 @@ flutter build apk --debug
 
 Le moteur ne connaît aucun thème. Collections, cartes, attributs, questions, textes et médias proviennent de packs déclaratifs versionnés. Ajouter un nouveau pack ne doit pas nécessiter une modification du moteur.
 
-Le pack Dinosaures actuel est explicitement marqué `development` : ses 32 fiches, critères scientifiques et visuels individuels doivent encore passer la validation éditoriale avant certification.
+Les trois packs sont marqués `development`. Les fiches, les critères et les illustrations restent à valider avant certification.

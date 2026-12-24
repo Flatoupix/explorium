@@ -8,7 +8,7 @@ Choisis un pack puis lance une partie. Le jeu sélectionne une carte mystère pa
 
 En rejouant, les huit cartes absentes du plateau précédent reviennent en priorité et la carte mystère change. Le tirage s’appuie sur la partie en mémoire ou sur la sauvegarde active du pack. Chaque pack a sa propre sauvegarde. SQLite sur Android et le stockage local du navigateur conservent les parties en cours et les découvertes.
 
-[Aperçu du plateau Animaux](../docs/previews/solo-animaux.webp)
+[Parcours illustré et notes de reprise](../docs/HANDOFF.md) · [Aperçu du plateau Animaux](../docs/previews/solo-animaux.webp)
 
 Le champ facultatif `topic` regroupe les questions et `fact` fournit l’anecdote localisée. Les illustrations WebP sont intégrées à l’application. La validation scientifique et éditoriale reste à faire avant certification.
 
