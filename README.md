@@ -29,7 +29,15 @@ flutter test
 flutter build apk --debug
 ```
 
-## MVP validé
+## Vérifier la déduction
+
+Sur Android, commencez une partie solo Dinosaures. Posez une question qui élimine des cartes, quittez la partie puis reprenez-la. Comparez les cartes restantes avant et après la reprise. Ce parcours relie les [règles du solo](docs/SOLO_MODE.md) à la sauvegarde locale.
+
+La répartition des contributions humaines et de l’IA sur cette tranche reste à préciser.
+
+## Périmètre cible du MVP
+
+La liste suivante décrit le périmètre décidé. La tranche disponible est détaillée en début de page.
 
 - Android en priorité, téléphone et tablette, portrait.
 - Flutter et Dart.
